@@ -1,72 +1,76 @@
-/*-------------------------------- Constants --------------------------------*/
-const calculator = document.querySelector('#calculator');
-const display = document.querySelector('.display');
+/* ================== Calculator Constants ================== */
+const screen = document.querySelector(".display");
 
-/*-------------------------------- Variables --------------------------------*/
-let firstValue = '';
-let secondValue = '';
-let currentOperator = null;
-let shouldResetDisplay = false;
+/* ================== State Variables ================== */
+let firstNum = null;       
+let secondNum = "";        
+let operator = null;       
+let overwrite = false;   
 
-/*------------------------ Cached Element References ------------------------*/
-const numberButtons = document.querySelectorAll('.number');
-const operatorButtons = document.querySelectorAll('.operator');
-const equalsButton = document.querySelector('.equals');
+/* ================== Cached DOM Elements ================== */
+const digitKeys = document.querySelectorAll(".number");
+const opKeys = document.querySelectorAll(".operator");
+const equalKey = document.querySelector(".equals");
+const clearKey = document.querySelector(".clear");
 
-/*----------------------------- Event Listeners -----------------------------*/
-numberButtons.forEach(btn =>
-  btn.addEventListener('click', () => appendNumber(btn.innerText))
-);
+/* ================== Event Listeners ================== */
+digitKeys.forEach(key => key.addEventListener("click", () => inputDigit(key.textContent)));
+opKeys.forEach(key => key.addEventListener("click", () => setOperator(key.textContent)));
+equalKey.addEventListener("click", runCalculation);
+clearKey.addEventListener("click", resetAll);
 
-operatorButtons.forEach(btn =>
-  btn.addEventListener('click', () => handleOperator(btn.innerText))
-);
+/* ================== Functions ================== */
 
-equalsButton.addEventListener('click', evaluate);
-
-/*-------------------------------- Functions --------------------------------*/
-function appendNumber(num) {
-  if (display.innerText === '' || shouldResetDisplay) {
-    display.innerText = num;
-    shouldResetDisplay = false;
+function inputDigit(digit) {
+  if (screen.textContent === "0" || overwrite) {
+    screen.textContent = digit;
+    overwrite = false;
   } else {
-    display.innerText += num;
+    screen.textContent += digit;
+  }
+  secondNum = screen.textContent;
+}
+
+// Stores operator and prepares for next number
+function setOperator(op) {
+  if (firstNum === null) {
+    firstNum = screen.textContent;
+  } else if (operator) {
+    firstNum = compute(firstNum, secondNum, operator);
+    screen.textContent = firstNum;
+  }
+  operator = op;
+  overwrite = true;
+}
+
+// Performs the calculation
+function runCalculation() {
+  if (operator === null || firstNum === null) return;
+  screen.textContent = compute(firstNum, secondNum, operator);
+  firstNum = null;
+  operator = null;
+  overwrite = true;
+}
+
+// Math logic
+function compute(a, b, op) {
+  a = parseFloat(a);
+  b = parseFloat(b);
+
+  switch (op) {
+    case "+": return (a + b).toString();
+    case "-": return (a - b).toString();
+    case "*": return (a * b).toString();
+    case "/": return b === 0 ? "Error" : (a / b).toString();
+    default: return b;
   }
 }
 
-function handleOperator(op) {
-  if (op === 'C') {
-    clearCalculator();
-    return;
-  }
-  if (currentOperator !== null) evaluate();
-  firstValue = display.innerText;
-  currentOperator = op;
-  shouldResetDisplay = true;
-}
-
-function evaluate() {
-  if (currentOperator === null || shouldResetDisplay) return;
-  secondValue = display.innerText;
-  display.innerText = operate(currentOperator, firstValue, secondValue);
-  currentOperator = null;
-}
-
-function operate(operator, a, b) {
-  a = Number(a);
-  b = Number(b);
-  switch (operator) {
-    case '+': return a + b;
-    case '-': return a - b;
-    case '*': return a * b;
-    case '/': return b !== 0 ? a / b : 'Error';
-  }
-}
-
-function clearCalculator() {
-  display.innerText = '';
-  firstValue = '';
-  secondValue = '';
-  currentOperator = null;
-  shouldResetDisplay = false;
+// Clears everything
+function resetAll() {
+  firstNum = null;
+  secondNum = "";
+  operator = null;
+  overwrite = false;
+  screen.textContent = "0";
 }
